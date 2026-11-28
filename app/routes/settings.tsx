@@ -17,6 +17,7 @@ import { Label } from '~/components/ui/label';
 import { Switch } from '~/components/ui/switch';
 import usePoll from '~/hooks/usePoll';
 import { cn } from '~/lib/utils';
+import { titleOf, subtitleOf } from '~/lib/titles';
 
 const SECTIONS = [
   { id: 'channels', label: 'Channels', icon: MessagesSquare, hint: 'Twitch · YouTube · Rumble' },
@@ -289,7 +290,7 @@ function MatchingTab() {
                 <Link2 className="h-4 w-4 shrink-0" />
                 <span className="min-w-0 flex-1">
                   Taught: <b>“{probe.cleaned}”</b> always counts as{' '}
-                  <b>{shows.get(probe.taughtTo)?.titleRomaji ?? `#${probe.taughtTo}`}</b>.
+                  <b>{titleOf(shows.get(probe.taughtTo)) ?? `#${probe.taughtTo}`}</b>.
                 </span>
                 <Button size="sm" variant="outline" onClick={() => untaught(probe.cleaned!)}>
                   Forget
@@ -306,8 +307,8 @@ function MatchingTab() {
                 <div className="flex items-center gap-3">
                   {winner.coverImage && <img src={winner.coverImage} className="h-12 w-9 rounded object-cover" alt="" />}
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{winner.titleRomaji}</div>
-                    <div className="text-muted-foreground truncate text-xs">{winner.titleEnglish}</div>
+                    <div className="truncate font-medium">{titleOf(winner)}</div>
+                    <div className="text-muted-foreground truncate text-xs">{subtitleOf(winner)}</div>
                   </div>
                   <Badge variant="secondary">{probe.result.stage}</Badge>
                   <span className="text-xs tabular-nums">{Math.round(probe.result.score * 100)}%</span>
@@ -321,7 +322,7 @@ function MatchingTab() {
                 <Sparkles className="h-3.5 w-3.5" />
                 <span className="text-muted-foreground">{probe.strategy}:</span>
                 <span className="min-w-0 flex-1 truncate font-medium">
-                  {probe.aiResult ? (shows.get(probe.aiResult.showId)?.titleRomaji ?? `#${probe.aiResult.showId}`) : 'no match'}
+                  {probe.aiResult ? (titleOf(shows.get(probe.aiResult.showId)) ?? `#${probe.aiResult.showId}`) : 'no match'}
                 </span>
                 {probe.aiMs !== undefined && <span className="text-muted-foreground tabular-nums">{probe.aiMs.toFixed(0)} ms</span>}
               </div>
@@ -331,7 +332,7 @@ function MatchingTab() {
               <ul className="space-y-1">
                 {probe.candidates.map((c) => (
                   <li key={c.show.id} className="flex items-center gap-2 text-xs">
-                    <span className="min-w-0 flex-1 truncate">{c.show.titleRomaji}</span>
+                    <span className="min-w-0 flex-1 truncate">{titleOf(c.show)}</span>
                     <div className="bg-foreground/10 h-1.5 w-24 overflow-hidden rounded-full">
                       <div className="bg-primary h-full" style={{ width: `${c.score * 100}%` }} />
                     </div>
@@ -359,7 +360,7 @@ function MatchingTab() {
             <li key={a.phrase} className="group hover:bg-accent/50 flex items-center gap-2 rounded-md px-2 py-1 text-sm">
               <code className="bg-muted rounded px-1 text-xs">{a.phrase}</code>
               <span className="text-muted-foreground">→</span>
-              <span className="min-w-0 flex-1 truncate">{shows.get(a.showId)?.titleRomaji ?? `#${a.showId}`}</span>
+              <span className="min-w-0 flex-1 truncate">{titleOf(shows.get(a.showId)) ?? `#${a.showId}`}</span>
               <span className="text-muted-foreground text-[10px]">{relativeTime(a.createdAt)}</span>
               <Button
                 size="icon"

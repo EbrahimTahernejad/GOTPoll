@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/components/ui/dialog';
 import { Input } from '~/components/ui/input';
 import { cn } from '~/lib/utils';
+import { titleOf, subtitleOf } from '~/lib/titles';
 
 /** Search the library and pick one show. */
 export default function ShowPicker({
@@ -79,9 +80,9 @@ export default function ShowPicker({
                   <div className="bg-muted h-12 w-9 shrink-0 rounded" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{show.titleRomaji}</div>
+                  <div className="truncate text-sm font-medium">{titleOf(show)}</div>
                   <div className="text-muted-foreground truncate text-xs">
-                    {[show.titleEnglish, show.startYear, show.format].filter(Boolean).join(' · ')}
+                    {[subtitleOf(show), show.startYear, show.format].filter(Boolean).join(' · ')}
                   </div>
                 </div>
                 {show.id === current ? (

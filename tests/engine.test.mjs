@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
-import { PollEngine } from '../build/electron/poll/engine.js';
+import { PollEngine, publicEntry, setTitlePreference } from '../build/electron/poll/engine.js';
 
 const S = (id, titleRomaji, titleEnglish, popularity, extra = {}) => ({
   id, titleRomaji, titleEnglish, synonyms: [], startYear: 2020, season: 'FALL', format: 'TV',
@@ -224,4 +224,19 @@ test('genres / tags: only titles with one of the picked tags count', async () =>
   assert.deepEqual(counts(engine), { 1: 1, 2: 1 });
   assert.equal(engine.snapshot().filteredVotes, 2);
   engine.stop();
+});
+
+test('English titles first: AniList titles swap with their romaji, others stay as they are', () => {
+  const aot = S(16498, 'Shingeki no Kyojin', 'Attack on Titan', 900000);
+  const naruto = S(20, 'NARUTO', 'Naruto', 900000); // same name, different case: no subtitle either way
+  const movie = S(1_000_000_123, 'Spirited Away', 'Sen to Chihiro no Kamikakushi', 900000);
+  const added = S(2_000_000_000 + 9001 * 100_000 + 1, 'Kaiju No. 8 S2', 'Kaiju 8', 1);
+  setTitlePreference(() => false);
+  assert.deepEqual([publicEntry(aot, 1).title, publicEntry(aot, 1).subtitle], ['Shingeki no Kyojin', 'Attack on Titan']);
+  setTitlePreference(() => true);
+  assert.deepEqual([publicEntry(aot, 1).title, publicEntry(aot, 1).subtitle], ['Attack on Titan', 'Shingeki no Kyojin']);
+  assert.deepEqual([publicEntry(naruto, 1).title, publicEntry(naruto, 1).subtitle], ['NARUTO', null]);
+  assert.equal(publicEntry(movie, 1).title, 'Spirited Away', 'not an anime title');
+  assert.equal(publicEntry(added, 1).title, 'Kaiju 8', 'added to the anime catalog');
+  setTitlePreference(() => false);
 });

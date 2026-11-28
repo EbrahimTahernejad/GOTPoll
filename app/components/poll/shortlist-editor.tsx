@@ -3,6 +3,7 @@ import { GripVertical, Plus, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Input } from '~/components/ui/input';
 import { cn } from '~/lib/utils';
+import { titleOf, subtitleOf } from '~/lib/titles';
 
 const MAX = 20;
 
@@ -101,8 +102,8 @@ export default function ShortlistEditor({
                   <div className="bg-muted h-9 w-7 shrink-0 rounded" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-xs font-medium">{s?.titleRomaji ?? `#${id}`}</div>
-                  <div className="text-muted-foreground truncate text-[10px]">{s?.titleEnglish ?? s?.startYear ?? ''}</div>
+                  <div className="truncate text-xs font-medium">{titleOf(s) ?? `#${id}`}</div>
+                  <div className="text-muted-foreground truncate text-[10px]">{subtitleOf(s) ?? s?.startYear ?? ''}</div>
                 </div>
                 {!disabled && (
                   <>
@@ -164,9 +165,9 @@ export default function ShortlistEditor({
                         <div className="bg-muted h-9 w-7 shrink-0 rounded" />
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs font-medium">{h.show.titleRomaji}</div>
+                        <div className="truncate text-xs font-medium">{titleOf(h.show)}</div>
                         <div className="text-muted-foreground truncate text-[10px]">
-                          {[h.show.titleEnglish, h.show.startYear, h.show.format].filter(Boolean).join(' · ')}
+                          {[subtitleOf(h.show), h.show.startYear, h.show.format].filter(Boolean).join(' · ')}
                         </div>
                       </div>
                     </button>

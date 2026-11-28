@@ -22,6 +22,7 @@ const DEFAULT_SETTINGS: Settings = {
   igdbClientSecret: '',
   tunnelAutoStart: false,
   onePerViewer: false,
+  preferEnglishTitles: false,
   liveRows: 15,
   liveColumns: 2,
   layoutPreset: 'full',
@@ -238,6 +239,7 @@ export class UserStore {
     const stored = Object.fromEntries(rows.map((r) => [r.key, JSON.parse(r.value)])) as Record<string, any>;
     const out: Settings = { ...DEFAULT_SETTINGS, channels: [...DEFAULT_SETTINGS.channels] };
     if (typeof stored.onePerViewer === 'boolean') out.onePerViewer = stored.onePerViewer;
+    if (typeof stored.preferEnglishTitles === 'boolean') out.preferEnglishTitles = stored.preferEnglishTitles;
     if (Number.isInteger(stored.liveRows) && stored.liveRows >= 3 && stored.liveRows <= 100) out.liveRows = stored.liveRows;
     if (stored.layoutPreset === 'full' || stored.layoutPreset === 'framed') out.layoutPreset = stored.layoutPreset;
     if (stored.layouts && typeof stored.layouts === 'object') {

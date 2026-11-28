@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/components/ui/dialog';
+import { titleOf } from '~/lib/titles';
 
 const STAGE_LABEL: Record<MatchStage, string> = {
   exact: 'exact',
@@ -32,7 +33,7 @@ export default function PhrasesDialog({
     <Dialog open={show !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle className="truncate pr-6">{show?.titleRomaji}</DialogTitle>
+          <DialogTitle className="truncate pr-6">{titleOf(show)}</DialogTitle>
           <DialogDescription>What chat typed to vote for this. Wrong? Move it or mark it as not a vote.</DialogDescription>
         </DialogHeader>
         <ul className="-mx-2 max-h-[55vh] overflow-y-auto">

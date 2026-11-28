@@ -26,6 +26,7 @@ import useCatalogs from '~/hooks/useCatalogs';
 import useLibrary from '~/hooks/useLibrary';
 import usePoll from '~/hooks/usePoll';
 import { cn } from '~/lib/utils';
+import { titleOf, subtitleOf } from '~/lib/titles';
 
 export default function Home() {
   const snap = usePoll();
@@ -272,9 +273,9 @@ export default function Home() {
                           <div className="bg-muted relative h-11 w-8 shrink-0 rounded" />
                         )}
                         <div className="relative min-w-0 flex-1">
-                          <div className="truncate text-sm font-medium">{s.titleRomaji}</div>
+                          <div className="truncate text-sm font-medium">{titleOf(s)}</div>
                           <div className="text-muted-foreground truncate text-xs">
-                            {[s.titleEnglish, s.startYear].filter(Boolean).join(' · ')}
+                            {[subtitleOf(s), s.startYear].filter(Boolean).join(' · ')}
                           </div>
                         </div>
                         <Badge variant="outline" className="relative text-[10px]">
@@ -327,7 +328,7 @@ export default function Home() {
       <Dialog open={ignoring !== null} onOpenChange={(o) => !o && setIgnoring(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Ignore {ignoring?.titleRomaji}?</DialogTitle>
+            <DialogTitle>Ignore {titleOf(ignoring)}?</DialogTitle>
             <DialogDescription>
               It disappears from this and future polls. Its votes are re-matched to the next best show (or land in
               Unmatched). You can undo this in Settings → Shows.

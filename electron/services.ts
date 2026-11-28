@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { Catalogs } from './catalog/catalogs.js';
 import { Matcher } from './matching/matcher.js';
 import { cleanMessage } from './matching/normalize.js';
-import { PollEngine } from './poll/engine.js';
+import { PollEngine, setTitlePreference } from './poll/engine.js';
 import { TournamentController } from './tournament/controller.js';
 import { findRumbleCandidates } from './poll/sources/rumble-browser.js';
 import { rumbleChannelPath } from './poll/sources/rumble.js';
@@ -68,6 +68,8 @@ export const poll = new PollEngine(catalog, user, {
 });
 
 export const tournament = new TournamentController(poll, user);
+
+setTitlePreference(() => user.settings().preferEnglishTitles);
 
 /** What the viewer page gets: the poll, and the tournament when one is open. */
 export function publicFeed(s?: PollSnapshot, opts: { all?: boolean } = {}): PublicSnapshot {

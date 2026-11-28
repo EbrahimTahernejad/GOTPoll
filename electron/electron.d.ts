@@ -555,6 +555,8 @@ declare global {
     layouts: Record<LayoutPreset, ViewerFreeSpace>;
     /** one vote per viewer – a new vote replaces their previous one */
     onePerViewer: boolean;
+    /** AniList titles: show the English one first (romaji under it); romaji when there's no English one */
+    preferEnglishTitles: boolean;
     /** the catalog in use: 'anime', 'screen', 'games' or 'custom-N' – several joined by '+' */
     catalog: string;
   };

@@ -56,6 +56,7 @@ import usePoll from '~/hooks/usePoll';
 import useTournament from '~/hooks/useTournament';
 import { channelsOf, matchLabel, sourceUrl } from '~/lib/tournament';
 import { cn } from '~/lib/utils';
+import { titleOf, subtitleOf } from '~/lib/titles';
 
 const STEPS: { phase: TournamentPhase[]; label: string }[] = [
   { phase: ['open'], label: 'Open round' },
@@ -224,7 +225,7 @@ export default function TournamentPage() {
       <Dialog open={ignoring !== null} onOpenChange={(o) => !o && setIgnoring(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Ignore {ignoring?.titleRomaji}?</DialogTitle>
+            <DialogTitle>Ignore {titleOf(ignoring)}?</DialogTitle>
             <DialogDescription>
               It disappears from this and every future poll; its votes are re-matched to the next best show (or land in
               Unmatched). Undo it in Settings → Library. To only take it out of this tournament, use Remove instead.
@@ -439,11 +440,11 @@ function History({
               <div className="truncate text-xs font-medium">{h.title}</div>
               <div className="text-muted-foreground truncate text-[11px]">
                 <Crown className="mr-0.5 inline h-3 w-3 text-amber-500" />
-                {library.get(h.champion)?.titleRomaji ?? '?'}
+                {titleOf(library.get(h.champion)) ?? '?'}
               </div>
-              <div className="text-muted-foreground truncate text-[11px]">2nd · {library.get(h.runnerUp)?.titleRomaji ?? '?'}</div>
+              <div className="text-muted-foreground truncate text-[11px]">2nd · {titleOf(library.get(h.runnerUp)) ?? '?'}</div>
               {h.third !== undefined && (
-                <div className="text-muted-foreground truncate text-[11px]">3rd · {library.get(h.third)?.titleRomaji ?? '?'}</div>
+                <div className="text-muted-foreground truncate text-[11px]">3rd · {titleOf(library.get(h.third)) ?? '?'}</div>
               )}
             </div>
             <span className="text-muted-foreground text-[10px]">{new Date(h.finishedAt).toLocaleDateString()}</span>
@@ -580,7 +581,7 @@ function OpenRound({
                   {cut.candidates.map((id) => (
                     <span key={id} className="bg-background/70 text-foreground flex items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-xs whitespace-nowrap">
                       <Cover show={library.get(id)} className="h-5 w-5 rounded-full" />
-                      {library.get(id)?.titleRomaji ?? `#${id}`}
+                      {titleOf(library.get(id)) ?? `#${id}`}
                     </span>
                   ))}
                 </span>
@@ -592,7 +593,7 @@ function OpenRound({
               {cut.candidates.map((id, i) => (
                 <span key={id}>
                   {i > 0 && ', '}
-                  <span className={cut.picked?.includes(id) ? 'text-foreground font-semibold' : 'line-through'}>{library.get(id)?.titleRomaji ?? `#${id}`}</span>
+                  <span className={cut.picked?.includes(id) ? 'text-foreground font-semibold' : 'line-through'}>{titleOf(library.get(id)) ?? `#${id}`}</span>
                 </span>
               ))}
               .
@@ -640,7 +641,7 @@ function OpenRound({
           {carried.map((id) => (
             <span key={id} className="bg-background/60 flex items-center gap-1.5 rounded-full border py-0.5 pr-1 pl-0.5 text-xs">
               <Cover show={library.get(id)} className="h-5 w-5 rounded-full" />
-              {library.get(id)?.titleRomaji ?? `#${id}`}
+              {titleOf(library.get(id)) ?? `#${id}`}
               <button
                 className="text-muted-foreground hover:text-foreground grid h-5 w-5 place-items-center rounded-full hover:bg-rose-500/15"
                 title="Remove it from the tournament – its spot goes to the open round"
@@ -661,7 +662,7 @@ function OpenRound({
           {removed.map((id) => (
             <span key={id} className="flex items-center gap-1.5 rounded-full border border-dashed py-0.5 pr-1 pl-0.5 text-xs opacity-70">
               <Cover show={library.get(id)} className="h-5 w-5 rounded-full grayscale" />
-              <span className="line-through">{library.get(id)?.titleRomaji ?? `#${id}`}</span>
+              <span className="line-through">{titleOf(library.get(id)) ?? `#${id}`}</span>
               <button
                 className="text-muted-foreground hover:text-foreground grid h-5 w-5 place-items-center rounded-full hover:bg-emerald-500/15"
                 title="Bring it back"
@@ -734,8 +735,8 @@ function OpenRound({
                         <span className="relative w-6 text-center text-sm font-bold tabular-nums">{i + 1}</span>
                         <Cover show={s} className="relative h-11 w-8" />
                         <div className="relative min-w-0 flex-1">
-                          <div className="truncate text-sm font-medium">{s?.titleRomaji ?? `#${r.id}`}</div>
-                          <div className="text-muted-foreground truncate text-xs">{[s?.titleEnglish, s?.startYear].filter(Boolean).join(' · ')}</div>
+                          <div className="truncate text-sm font-medium">{titleOf(s) ?? `#${r.id}`}</div>
+                          <div className="text-muted-foreground truncate text-xs">{[subtitleOf(s), s?.startYear].filter(Boolean).join(' · ')}</div>
                         </div>
                         {tied && (
                           <span className="relative rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
@@ -831,7 +832,7 @@ function LiveMatch({
           <Cover show={champ} className="h-16 w-12" />
           <div>
             <div className="text-[11px] font-semibold tracking-widest text-amber-600 uppercase dark:text-amber-400">Champion</div>
-            <div className="text-lg font-bold">{champ?.titleRomaji}</div>
+            <div className="text-lg font-bold">{titleOf(champ)}</div>
           </div>
           <div className="grow" />
           <Button variant="outline" onClick={() => act({ type: 'show', screen: 'champion' })}>
@@ -949,7 +950,7 @@ function LiveMatch({
               <div className={cn('min-w-0 flex-1 space-y-1', i === 1 && 'flex flex-col items-end')}>
                 <div className="truncate text-sm font-semibold">
                   {won && <Crown className="mr-1 inline h-3.5 w-3.5 text-amber-500" />}
-                  {s?.titleRomaji}
+                  {titleOf(s)}
                 </div>
                 <div className="flex items-baseline gap-1.5">
                   <span className="text-3xl font-black tabular-nums">{c}</span>
@@ -1038,7 +1039,7 @@ function Viewing({
               key={m.key}
               on={t.screen === 'match' && t.focus === m.key}
               onClick={() => act({ type: 'show', screen: 'match', focus: m.key })}
-              title={`${library.get(m.a as number)?.titleRomaji} vs ${library.get(m.b as number)?.titleRomaji}`}
+              title={`${titleOf(library.get(m.a as number))} vs ${titleOf(library.get(m.b as number))}`}
             >
               {matchLabel(m.key, v.rounds.length)}
             </FilterChip>
@@ -1102,9 +1103,9 @@ function Pair({ a, b }: { a: Show | undefined; b: Show | undefined }) {
   return (
     <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
       <Cover show={a} className="h-8 w-6" />
-      <span className="truncate">{a?.titleRomaji}</span>
+      <span className="truncate">{titleOf(a)}</span>
       <span className="text-muted-foreground text-xs font-black italic">VS</span>
-      <span className="truncate">{b?.titleRomaji}</span>
+      <span className="truncate">{titleOf(b)}</span>
       <Cover show={b} className="h-8 w-6" />
     </span>
   );

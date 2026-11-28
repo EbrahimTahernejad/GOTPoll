@@ -33,6 +33,7 @@ import {
   DialogContent,
   DialogTrigger,
 } from '~/components/ui/dialog';
+import { titleOf, subtitleOf } from '~/lib/titles';
 
 type GridContext = {
   handleIgnoreToggle: (showId: number) => void;
@@ -288,20 +289,20 @@ const columnDefs: ColDef<ShowRow>[] = [
           {show.coverImage && (
             <img
               src={show.coverImage}
-              alt={show.titleRomaji}
+              alt={titleOf(show)}
               className="h-12 w-12 shrink-0 rounded object-cover"
             />
           )}
           <div className="flex flex-col items-start gap-0.5 overflow-hidden text-ellipsis whitespace-nowrap">
             <div className="flex items-center gap-1.5 text-sm [line-height:1.1] font-medium">
-              {show.titleRomaji}
+              {titleOf(show)}
               {show.split && <Badge variant="secondary" className="h-4 px-1 text-[9px]">own entry</Badge>}
               {show.edited && <Badge variant="secondary" className="h-4 px-1 text-[9px]">edited</Badge>}
               {show.added && <Badge variant="secondary" className="h-4 px-1 text-[9px]">added</Badge>}
             </div>
-            {show.titleEnglish && (
+            {subtitleOf(show) && (
               <div className="text-muted-foreground text-xs [line-height:1.1]">
-                {show.titleEnglish}
+                {subtitleOf(show)}
               </div>
             )}
           </div>
@@ -510,7 +511,7 @@ export default function ShowsGrid() {
       if (!up) break;
       cur = up;
     }
-    return cur && cur !== s ? cur.titleRomaji : null;
+    return cur && cur !== s ? titleOf(cur) : null;
   };
   const shows = useMemo<ShowRow[]>(() => {
     return _shows

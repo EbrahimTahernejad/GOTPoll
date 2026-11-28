@@ -13,6 +13,7 @@ import { matchLabel, roundName } from '~/lib/tournament';
 import { cn } from '~/lib/utils';
 import { BreakdownChips } from './breakdown';
 import ShowPicker from './show-picker';
+import { titleOf } from '~/lib/titles';
 
 /**
  * The bracket, editable. First-round slots can be replaced, swapped or made
@@ -214,10 +215,10 @@ function MatchCard({
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => act({ type: 'set-winner', key: m.key, showId: m.a as number })}>
-                    <Crown className="h-3.5 w-3.5" /> {library.get(m.a as number)?.titleRomaji ?? 'Top'} wins
+                    <Crown className="h-3.5 w-3.5" /> {titleOf(library.get(m.a as number)) ?? 'Top'} wins
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => act({ type: 'set-winner', key: m.key, showId: m.b as number })}>
-                    <Crown className="h-3.5 w-3.5" /> {library.get(m.b as number)?.titleRomaji ?? 'Bottom'} wins
+                    <Crown className="h-3.5 w-3.5" /> {titleOf(library.get(m.b as number)) ?? 'Bottom'} wins
                   </DropdownMenuItem>
                 </>
               )}
@@ -305,7 +306,7 @@ function SideRow({
         <div className="bg-muted h-7 w-5 shrink-0 rounded-sm" />
       )}
       <span className={cn('min-w-0 flex-1 truncate text-xs', !show && 'text-muted-foreground italic', winner && 'font-semibold')}>
-        {show ? show.titleRomaji : bye ? 'Bye' : id === null ? '—' : 'TBD'}
+        {show ? titleOf(show) : bye ? 'Bye' : id === null ? '—' : 'TBD'}
       </span>
       {winner && <Crown className="h-3 w-3 shrink-0 text-amber-500" />}
       {votes !== undefined && (

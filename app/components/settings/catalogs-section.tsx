@@ -27,6 +27,8 @@ import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import useCatalogs from '~/hooks/useCatalogs';
 import { cn } from '~/lib/utils';
+import { setPreferEnglish, subtitleOf, titleOf, useTitlePreference } from '~/lib/titles';
+import { Switch } from '~/components/ui/switch';
 
 // Settings → Catalogs: what chat votes from. The anime catalog (AniList),
 // movies & series (IMDb), and any number of custom catalogs built here.
@@ -242,6 +244,7 @@ function CatalogCard({
       </div>
 
       {c.kind === 'games' && <IgdbKeys onError={onError} />}
+      {c.kind === 'anilist' && <EnglishFirst />}
 
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <DialogContent>
@@ -680,8 +683,8 @@ function CopyDialog({
               <li key={show.id} className="flex items-center gap-3 rounded-md px-2 py-1.5">
                 <Thumb src={show.coverImage} className="h-12 w-9" />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{show.titleRomaji}</div>
-                  <div className="text-muted-foreground truncate text-xs">{[show.titleEnglish, show.startYear].filter(Boolean).join(' · ')}</div>
+                  <div className="truncate text-sm font-medium">{titleOf(show)}</div>
+                  <div className="text-muted-foreground truncate text-xs">{[subtitleOf(show), show.startYear].filter(Boolean).join(' · ')}</div>
                 </div>
                 <Button
                   size="sm"
@@ -815,5 +818,26 @@ function IgdbKeys({ onError }: { onError: (m: string) => void }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Anime: show the English title first (romaji under it), romaji when there's none – in the app and on the viewer page. */
+function EnglishFirst() {
+  const on = useTitlePreference();
+  const set = (v: boolean) => {
+    setPreferEnglish(v);
+    void window.GOTPoll.settings.set({ preferEnglishTitles: v });
+  };
+  return (
+    <label className="mt-3 flex cursor-pointer items-center gap-3 border-t pt-3 text-xs">
+      <Switch checked={on} onCheckedChange={set} />
+      <span>
+        <span className="font-medium">Show English titles first</span>
+        <span className="text-muted-foreground block">
+          {on ? 'Attack on Titan, with Shingeki no Kyojin under it' : 'Shingeki no Kyojin, with Attack on Titan under it'} – romaji when there’s no English
+          title. Chat can vote with either.
+        </span>
+      </span>
+    </label>
   );
 }

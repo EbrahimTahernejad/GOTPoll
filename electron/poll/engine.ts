@@ -644,11 +644,22 @@ export class PollEngine extends EventEmitter<{ update: [PollSnapshot] }> {
   }
 }
 
+/** Show AniList's English titles first? (Settings → Catalogs → Anime; set by services) */
+let preferEnglish = () => false;
+export function setTitlePreference(fn: () => boolean) {
+  preferEnglish = fn;
+}
+
+/** AniList ids, and titles the streamer added to the anime catalog (custom catalog number 9001) */
+export const isAnimeTitle = (id: number) => (id > 0 && id < 1_000_000_000) || Math.floor((id - 2_000_000_000) / 100_000) === 9001;
+
 export function publicEntry(r: Show, count: number): PublicEntry {
+  const english = r.titleEnglish && r.titleEnglish.toLowerCase() !== r.titleRomaji.toLowerCase() ? r.titleEnglish : null;
+  const swap = !!english && isAnimeTitle(r.id) && preferEnglish();
   return {
     id: r.id,
-    title: r.titleRomaji,
-    subtitle: r.titleEnglish && r.titleEnglish.toLowerCase() !== r.titleRomaji.toLowerCase() ? r.titleEnglish : null,
+    title: swap ? english! : r.titleRomaji,
+    subtitle: swap ? r.titleRomaji : english,
     cover: r.coverImage,
     color: r.coverColor,
     format: r.format,
