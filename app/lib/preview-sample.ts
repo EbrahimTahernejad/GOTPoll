@@ -97,7 +97,25 @@ function build(kind: PreviewKind, { base, entries, at: now }: Sample, layout: Om
     manual: false,
     ...extra,
   });
-  const done = (votes: [number, number], winner: number) => ({ status: 'done' as const, votes, winner: show(winner).id });
+  // votes per chat, spread over the streamer's channels (roughly half on the first one)
+  const perChat = (n: number): Record<string, number> => {
+    const ids = base.channels.map((c) => c.id);
+    if (!ids.length) return {};
+    const out: Record<string, number> = {};
+    let left = n;
+    ids.forEach((id, i) => {
+      const take = i === ids.length - 1 ? left : Math.round(left * 0.55);
+      out[id] = take;
+      left -= take;
+    });
+    return out;
+  };
+  const done = (votes: [number, number], winner: number) => ({
+    status: 'done' as const,
+    votes,
+    winner: show(winner).id,
+    breakdown: [perChat(votes[0]), perChat(votes[1])] as [Record<string, number>, Record<string, number>],
+  });
   const rounds: PublicMatch[][] = [
     [
       match(0, 0, 0, 7, done([41, 18], 0)),

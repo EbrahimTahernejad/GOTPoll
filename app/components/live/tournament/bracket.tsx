@@ -1,10 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Crown, Trophy } from 'lucide-react';
+import { useState } from 'react';
 import { matchLabel, roundName } from '~/lib/tournament';
 import { cn } from '~/lib/utils';
 import ChatSplit from '../chat-split';
 import Cover from '../cover';
 import { T_COVER } from './ids';
+import MatchStats from './match-stats';
 
 // The bracket as a broadcast graphic: two halves facing each other with the
 // final in the middle. Everything is sized in em off one font size picked
@@ -168,8 +170,13 @@ function Cell({ t, m, side, channels }: { t: PublicTournament; m: PublicMatch; s
   const focused = t.focus === m.key;
   const live = m.status === 'live';
   const isFinal = side === 'final';
+  // a finished 1v1's full count on hover (people on the viewer page – OBS never hovers)
+  const [hover, setHover] = useState<DOMRect | null>(null);
+  const stats = m.status === 'done' && !!m.votes && !!m.a && !!m.b;
   return (
     <div
+      onMouseEnter={stats ? (e) => setHover(e.currentTarget.getBoundingClientRect()) : undefined}
+      onMouseLeave={stats ? () => setHover(null) : undefined}
       className={cn(
         'relative w-full rounded-[0.6em] bg-[#0d0b18]/70 p-[0.25em] ring-1 ring-white/10 backdrop-blur-md transition-shadow duration-500',
         isFinal && 'text-[1.2em] ring-amber-300/40',
@@ -186,6 +193,7 @@ function Cell({ t, m, side, channels }: { t: PublicTournament; m: PublicMatch; s
       {(['a', 'b'] as const).map((k, i) => (
         <Slot key={k} m={m} i={i as 0 | 1} focused={focused} channels={channels} />
       ))}
+      <AnimatePresence>{hover && stats && <MatchStats m={m} rounds={t.rounds.length} channels={channels} anchor={hover} />}</AnimatePresence>
     </div>
   );
 }
