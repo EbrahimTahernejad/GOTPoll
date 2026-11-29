@@ -147,7 +147,7 @@ export function youtubeSession(
           .map((p) => ('text' in p ? p.text : ''))
           .join(' ')
           .trim();
-        if (text) deliver({ platform: 'youtube', userId: item.author.channelId, text });
+        if (text) deliver({ platform: 'youtube', userId: item.author.channelId, name: item.author.name?.replace(/^@/, '') || undefined, text });
       }
       options.continuation = continuation;
       const hinted = Number((next.timedContinuationData ?? next.invalidationContinuationData)?.timeoutMs);

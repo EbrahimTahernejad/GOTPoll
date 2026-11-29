@@ -26,7 +26,10 @@ type B = {
   onArrive?: (() => void) | null;
 };
 
-export default function DrawScreen({ t }: { t: PublicTournament }) {
+/** Wording for a draw outside the qualifying line (a poll's tie for first). */
+export type DrawWords = { subtitle: string; spot: string; badge: string };
+
+export default function DrawScreen({ t, words }: { t: PublicTournament; words?: DrawWords }) {
   const cut = t.cut!;
   const picked = cut.picked ?? [];
   const host = useRef<HTMLDivElement>(null);
@@ -834,7 +837,7 @@ export default function DrawScreen({ t }: { t: PublicTournament }) {
         <div>
           <div className="live-shine text-[2.6vw] leading-none font-black tracking-tight">The draw</div>
           <div className="mt-[0.4vw] text-[1vw] text-white/55">
-            {cut.candidates.length} shows level on {cut.votes} votes · {cut.slots} spot{cut.slots === 1 ? '' : 's'} left
+            {words?.subtitle ?? `${cut.candidates.length} shows level on ${cut.votes} votes · ${cut.slots} spot${cut.slots === 1 ? '' : 's'} left`}
           </div>
         </div>
         {picked.map((id, i) => {
@@ -855,11 +858,11 @@ export default function DrawScreen({ t }: { t: PublicTournament }) {
                   <motion.div initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.9 }}>
                     <div className="line-clamp-2 text-[1.25vw] leading-tight font-bold">{e.title}</div>
                     <span className="mt-[0.3vw] inline-block rounded-[0.3vw] bg-emerald-400 px-[0.5vw] text-[0.8vw] font-black tracking-widest text-emerald-950">
-                      QUALIFIED
+                      {words?.badge ?? 'QUALIFIED'}
                     </span>
                   </motion.div>
                 ) : (
-                  <span className="text-[1vw] font-bold tracking-[0.25em] text-white/35">SPOT {i + 1}</span>
+                  <span className="text-[1vw] font-bold tracking-[0.25em] text-white/35">{words?.spot ?? `SPOT ${i + 1}`}</span>
                 )}
               </div>
             </div>

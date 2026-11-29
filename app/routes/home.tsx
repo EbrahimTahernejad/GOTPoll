@@ -25,6 +25,7 @@ import useCatalog from '~/hooks/useCatalog';
 import useCatalogs from '~/hooks/useCatalogs';
 import useLibrary from '~/hooks/useLibrary';
 import usePoll from '~/hooks/usePoll';
+import TieBanner from '~/components/poll/tie-banner';
 import { cn } from '~/lib/utils';
 import { titleOf, subtitleOf } from '~/lib/titles';
 
@@ -211,6 +212,11 @@ export default function Home() {
                 <Info className="h-4 w-4" />
                 The catalog was updated. This poll keeps counting with the list it started with – the new one applies to
                 the next poll.
+              </motion.div>
+            )}
+            {(snap.tie.length > 1 || snap.tiebreak) && (
+              <motion.div key="tie" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+                <TieBanner snap={snap} />
               </motion.div>
             )}
           </AnimatePresence>

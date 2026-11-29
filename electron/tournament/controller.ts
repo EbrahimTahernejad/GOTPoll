@@ -537,6 +537,13 @@ export class TournamentController extends EventEmitter<{ update: [TournamentSnap
         }
         return;
       }
+      case 'vote-switching': {
+        const t = this.need('open', 'open-results', 'bracket', 'done');
+        if ((t.config.voteSwitching !== false) === a.on) return;
+        this.push(a.on ? 'Let viewers change their vote' : 'Make first votes final');
+        t.config.voteSwitching = a.on;
+        return;
+      }
       case 'forget-history': {
         if (this.viewing?.record.id === a.id) this.viewing = null;
         this.user.forgetTournament(a.id);
@@ -664,10 +671,11 @@ export class TournamentController extends EventEmitter<{ update: [TournamentSnap
   private async startOpenRun() {
     const t = this.t!;
     if (this.poll.isRunning) this.poll.stop({ keepSources: true });
-    // chat may back as many shows as it likes; returning shows are already in
+    // chat backs as many shows as it likes – or one each (setup); returning shows are already in
+    const single = t.config.openVoting === 'single';
     await this.poll.start(
       { mode: 'open', filters: t.config.filters, shortlist: [] },
-      { owner: 'tournament', onePerViewer: false, exclude: excludedOf(t) }
+      { owner: 'tournament', onePerViewer: single, lockVotes: single && t.config.voteSwitching === false, exclude: excludedOf(t) }
     );
     t.open = { ranking: [], startedAt: Date.now(), endedAt: null, run: this.poll.run };
   }
@@ -703,10 +711,10 @@ export class TournamentController extends EventEmitter<{ update: [TournamentSnap
     if (typeof m.a !== 'number' || typeof m.b !== 'number') throw new Error('That match is missing a side');
     this.clearIntro();
     if (this.poll.isRunning) this.poll.stop({ keepSources: true });
-    // a 1v1: one vote per viewer per platform, "1" / "2" or the title
+    // a 1v1: one vote per viewer per platform, "1" / "2" or the title – changeable unless switching is off
     await this.poll.start(
       { mode: 'shortlist', filters: t.config.filters, shortlist: [m.a, m.b] },
-      { owner: 'tournament', onePerViewer: true }
+      { owner: 'tournament', onePerViewer: true, lockVotes: t.config.voteSwitching === false }
     );
     t.live = { key: live.key, stage: 'voting', run: this.poll.run, at: Date.now() };
     t.screen = 'match';
@@ -822,6 +830,8 @@ export class TournamentController extends EventEmitter<{ update: [TournamentSnap
       carried: cleanShortlist(Array.isArray(d.carried) ? d.carried : []).slice(0, size),
       filters: cleanFilters(d.filters ?? this.user.settings().pollFilters),
       thirdPlace: d.thirdPlace !== false,
+      openVoting: d.openVoting === 'single' ? 'single' : 'multi',
+      voteSwitching: d.voteSwitching !== false,
     };
   }
 }

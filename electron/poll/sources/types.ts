@@ -3,6 +3,8 @@ export type Platform = 'twitch' | 'youtube' | 'rumble';
 export type ChatMessage = {
   platform: Platform;
   userId: string;
+  /** what chat shows for them (for the viewer page's vote pops) */
+  name?: string;
   text: string;
   /** which configured chat it came from (set by the engine) */
   channel?: string;

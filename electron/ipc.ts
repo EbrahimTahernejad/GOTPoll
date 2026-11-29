@@ -119,6 +119,12 @@ ipcMain.handle('tournament:act', (_, action: TournamentAction) => tournament.act
 ipcMain.handle('poll:snapshot', () => poll.snapshot());
 ipcMain.handle('poll:assign', (_, phrase: string, showId: number) => poll.assign(phrase, showId));
 ipcMain.handle('poll:dismiss', (_, phrase: string) => poll.dismiss(phrase));
+// a tie for first in an ended poll
+ipcMain.handle('poll:tiebreak', (_, a: PollTiebreakAction) => {
+  if (a.type === 'break') poll.breakTie(a.method === 'manual' ? { method: 'manual', winner: Number(a.winner) } : { method: a.method === 'coin' ? 'coin' : 'draw' });
+  else if (a.type === 'reveal') poll.revealTiebreak();
+  else poll.clearTiebreak();
+});
 ipcMain.handle('poll:phrasesFor', (_, showId: number) => poll.phrasesFor(showId));
 
 // ---- streamer data

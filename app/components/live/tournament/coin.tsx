@@ -22,7 +22,7 @@ const WOBBLE_S = 1.9;
 const LOOK_S = 1.1;
 const TURNS = 8;
 
-export default function CoinScreen({ t }: { t: PublicTournament }) {
+export default function CoinScreen({ t, caption: captionText }: { t: PublicTournament; /** a flip outside the tournament (a poll's tie for first) */ caption?: string }) {
   const coin = t.coin!;
   const onLine = coin.key === 'cut' && t.cut?.candidates.length === 2;
   const m = onLine ? null : [...t.rounds.flat(), t.third].find((x) => x?.key === coin.key);
@@ -272,12 +272,16 @@ export default function CoinScreen({ t }: { t: PublicTournament }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coin.at]);
 
+  // once when it lands (the winner object is rebuilt on every feed update – key on its id)
   useEffect(() => {
     if (landed && winner) confetti.current?.burst(['#f5c542', '#ffe9a3', '#ffffff', winner.color ?? '#7c5cff']);
-  }, [landed, winner]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [landed, winner?.id]);
 
   if (!heads || !tails) return null;
-  const caption = onLine
+  const caption = captionText
+    ? captionText
+    : onLine
     ? `Qualifying line · level on ${t.cut!.votes} for the last spot`
     : `${matchLabel(m!.key, t.rounds.length)} · tied ${m!.votes?.[0] ?? 0}–${m!.votes?.[1] ?? 0}`;
 

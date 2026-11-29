@@ -39,9 +39,8 @@ export default function FinalReveal({
   useEffect(() => {
     if (step === 5 && first) {
       onWinner?.(first);
+      // one burst (R replays the whole reveal, burst included)
       confetti.current?.burst(['#f5c542', '#ffe9a3', '#ffffff', first.color ?? '#ff5d8f', '#7c5cff']);
-      const t = setTimeout(() => confetti.current?.burst(), 1400);
-      return () => clearTimeout(t);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);

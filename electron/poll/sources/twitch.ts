@@ -55,7 +55,7 @@ export function twitchSession(channel: string, deliver: Deliver) {
       client.on('message', (_c, tags, message, self) => {
         ctx.alive();
         const userId = tags['user-id'];
-        if (!self && userId) deliver({ platform: 'twitch', userId, text: message });
+        if (!self && userId) deliver({ platform: 'twitch', userId, name: tags['display-name'] || tags.username || undefined, text: message });
       });
       client.on('ping', ctx.alive);
       client.on('pong', ctx.alive);

@@ -13,16 +13,14 @@ export default function ChampionScreen({ t }: { t: PublicTournament }) {
   const confetti = useRef<ConfettiHandle>(null);
   const champ = t.champion;
 
+  // one burst per champion – keyed on the id, as the feed rebuilds the object on every update
   useEffect(() => {
     if (!champ) return;
     const colors = ['#f5c542', '#ffe9a3', '#ffffff', champ.color ?? '#ff5d8f'];
     const first = setTimeout(() => confetti.current?.burst(colors), 900);
-    const again = setInterval(() => confetti.current?.burst(colors), 6000);
-    return () => {
-      clearTimeout(first);
-      clearInterval(again);
-    };
-  }, [champ]);
+    return () => clearTimeout(first);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [champ?.id]);
 
   if (!champ) return null;
   const road = t.rounds.flatMap((row) =>

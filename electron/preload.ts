@@ -57,6 +57,7 @@ const api: Window['GOTPoll'] = {
     snapshot: () => invoke('poll:snapshot'),
     assign: (phrase, showId) => invoke('poll:assign', phrase, showId),
     dismiss: (phrase) => invoke('poll:dismiss', phrase),
+    tiebreak: (action) => invoke('poll:tiebreak', action),
     phrasesFor: (showId) => invoke('poll:phrasesFor', showId),
     onUpdate: (cb) => subscribe('poll:update', cb),
   },

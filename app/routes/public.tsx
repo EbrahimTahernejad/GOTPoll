@@ -6,6 +6,7 @@ import FinalReveal from '~/components/live/final-reveal';
 import Leaderboard from '~/components/live/leaderboard';
 import Versus from '~/components/live/versus';
 import useFreeSpace from '~/components/live/free-space';
+import { TiebreakScreen, TieScreen } from '~/components/live/poll-tie';
 import { previewKind, usePreviewFeed } from '~/lib/preview-sample';
 import useLiveRanking from '~/hooks/useLiveRanking';
 import useLiveTime from '~/hooks/useLiveTime';
@@ -42,8 +43,11 @@ export default function Public() {
   const versus = snap?.mode === 'shortlist' && snap.ranking.length === 2;
   const options = snap?.mode === 'shortlist' ? snap.ranking.length : 0;
   const hasVotes = (snap?.ranking.length ?? 0) > 0;
-  const view: 'idle' | 'live' | 'final' =
-    state === 'ended' && hasVotes ? 'final' : state === 'idle' ? 'idle' : 'live';
+  // a tie for first holds the results until the host settles it (coin flip, cage draw, or a pick)
+  const tieOpen = (snap?.tie?.length ?? 0) > 1 && !snap?.tiebreak;
+  const tiebreakPlaying = !!snap?.tiebreak && !snap.tiebreak.reveal;
+  const view: 'idle' | 'live' | 'final' | 'tie' | 'tiebreak' =
+    state === 'ended' && hasVotes ? (tiebreakPlaying ? 'tiebreak' : tieOpen ? 'tie' : 'final') : state === 'idle' ? 'idle' : 'live';
 
   useEffect(() => {
     if (view !== 'final') setWinner(null);
@@ -152,7 +156,8 @@ export default function Public() {
 
           {view === 'final' && snap && (
             <motion.div
-              key={`final-${snap.endedAt}`}
+              // a settled tie replays the reveal with its winner
+              key={`final-${snap.endedAt}-${snap.tiebreak?.at ?? ''}`}
               className={versus ? 'absolute inset-0' : 'flex min-h-0 flex-1 flex-col'}
               // the board keeps clear row by row itself; versus has its own setting (app → Layout)
               style={
@@ -164,7 +169,19 @@ export default function Public() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
             >
-              {versus ? <Versus snap={snap} final /> : <FinalReveal snap={snap} onWinner={setWinner} />}
+              {versus ? <Versus snap={snap} final tieWinner={snap.tiebreak?.winner} /> : <FinalReveal snap={snap} onWinner={setWinner} />}
+            </motion.div>
+          )}
+
+          {view === 'tie' && snap?.tie && (
+            <motion.div key="tie" className="flex min-h-0 flex-1 flex-col" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <TieScreen tie={snap.tie} />
+            </motion.div>
+          )}
+
+          {view === 'tiebreak' && snap?.tiebreak && (
+            <motion.div key={`tiebreak-${snap.tiebreak.at}`} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <TiebreakScreen tb={snap.tiebreak} title={snap.title} />
             </motion.div>
           )}
         </AnimatePresence>

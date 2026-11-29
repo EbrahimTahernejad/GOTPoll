@@ -350,6 +350,23 @@ function Setup({
               Play for third
             </FilterChip>
           </FilterGroup>
+          <FilterGroup label="Open round votes">
+            <FilterChip on={d.openVoting !== 'single'} onClick={() => set({ openVoting: 'multi' })} title="Chat backs as many shows as it likes">
+              As many as they like
+            </FilterChip>
+            <FilterChip on={d.openVoting === 'single'} onClick={() => set({ openVoting: 'single' })} title="One show per viewer">
+              One each
+            </FilterChip>
+          </FilterGroup>
+          <FilterGroup label="Changing a vote">
+            <FilterChip
+              on={d.voteSwitching !== false}
+              onClick={() => set({ voteSwitching: d.voteSwitching === false })}
+              title={'In 1v1s (and a one-each open round): on – a viewer\'s latest vote counts; off – their first vote stands ("1" then "2" stays a 1)'}
+            >
+              {d.voteSwitching !== false ? 'Allowed' : 'First vote final'}
+            </FilterChip>
+          </FilterGroup>
           </div>
         </div>
 

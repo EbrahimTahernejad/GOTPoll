@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { randomInt } from 'node:crypto';
 import { Matcher } from '../matching/matcher.js';
 import { cleanMessage } from '../matching/normalize.js';
 /** What the engine needs from a catalog (the selected one, in the app). */
@@ -69,6 +70,12 @@ export class PollEngine extends EventEmitter<{ update: [PollSnapshot] }> {
   /** onePerViewer: voter -> phrase they currently vote with */
   private lastPhrase = new Map<string, string>();
   private onePerViewer = false;
+  private lockVotes = false;
+  /** a tie for first, settled after the poll ended */
+  private tiebreak: PollTiebreak | null = null;
+  /** the latest counted votes, who and for what – the viewer page's versus pops */
+  private recent: { id: number; platform: ChatPlatform; name: string; showId: number; at: number }[] = [];
+  private recentSeq = 0;
   /** voter -> the chat they last spoke in (per-chat counts in 1v1s) */
   private voterChannel = new Map<string, string>();
   /** shows that never count this run (a tournament's returning shows) */
@@ -120,6 +127,8 @@ export class PollEngine extends EventEmitter<{ update: [PollSnapshot] }> {
       owner?: PollOwner;
       /** override the "one vote per viewer" setting for this run */
       onePerViewer?: boolean;
+      /** one vote per viewer, and the first one stands ("1" then "2" stays a 1) */
+      lockVotes?: boolean;
       exclude?: number[];
     } = {}
   ) {
@@ -137,6 +146,7 @@ export class PollEngine extends EventEmitter<{ update: [PollSnapshot] }> {
     }
     const settings = this.user.settings();
     this.onePerViewer = opts.onePerViewer ?? settings.onePerViewer;
+    this.lockVotes = this.onePerViewer && !!opts.lockVotes;
     this.ignored = this.user.ignores();
     this.dismissed = this.user.dismissed();
 
@@ -291,6 +301,8 @@ export class PollEngine extends EventEmitter<{ update: [PollSnapshot] }> {
     this.votes.clear();
     this.lastPhrase.clear();
     this.voterChannel.clear();
+    this.recent = [];
+    this.tiebreak = null;
     this.messages = 0;
   }
 
@@ -364,6 +376,8 @@ export class PollEngine extends EventEmitter<{ update: [PollSnapshot] }> {
       const prev = this.lastPhrase.get(voter);
       if (prev && prev !== phrase) {
         const old = this.buckets.get(prev);
+        // votes locked: a viewer's first vote stands – another show doesn't take it
+        if (this.lockVotes && old && old.showId !== null && old.voters.has(voter) && old.showId !== bucket.showId) return;
         if (old) {
           old.voters.delete(voter);
           if (old.showId !== null) this.recountShow(old.showId);
@@ -378,6 +392,11 @@ export class PollEngine extends EventEmitter<{ update: [PollSnapshot] }> {
       if (!set) this.votes.set(bucket.showId, (set = new Set()));
       set.add(voter);
       this.version++;
+      const show = this.shows.get(bucket.showId);
+      if (show && this.counts(show)) {
+        this.recent.push({ id: ++this.recentSeq, platform: m.platform, name: (m.name ?? '').slice(0, 32), showId: bucket.showId, at: Date.now() });
+        if (this.recent.length > 40) this.recent.splice(0, this.recent.length - 40);
+      }
     }
     this.schedule();
   }
@@ -534,6 +553,17 @@ export class PollEngine extends EventEmitter<{ update: [PollSnapshot] }> {
       ranking.sort((a, b) => b.count - a.count || b.popularity - a.popularity);
     }
 
+    // a tie for first in an ended poll: settled (winner first), or waiting for the host
+    const tie = this.topTie(ranking);
+    if (this.tiebreak && !(tie.length === this.tiebreak.candidates.length && tie.every((id) => this.tiebreak!.candidates.includes(id)))) {
+      // the count changed since (a phrase taught, a show ignored) – the tie it settled is gone
+      this.tiebreak = null;
+    }
+    if (this.tiebreak) {
+      const i = ranking.findIndex((r) => r.id === this.tiebreak!.winner);
+      if (i > 0) ranking.unshift(...ranking.splice(i, 1));
+    }
+
     // posters for what's on the board (movies & series fetch them as needed)
     const noCover = ranking.slice(0, 60).filter((r) => !r.coverImage).map((r) => r.id);
     if (noCover.length) this.catalog.wantCovers?.(noCover);
@@ -568,7 +598,55 @@ export class PollEngine extends EventEmitter<{ update: [PollSnapshot] }> {
         this.state === 'running' && this.catalogVersionAtStart !== '' &&
         this.catalogVersionAtStart !== this.catalog.info().file,
       owner: this.owner,
+      tie,
+      tiebreak: this.tiebreak,
     };
+  }
+
+  /** The shows level at the top of an ended poll (2+), else none. Tournament rounds settle ties their own way. */
+  private topTie(ranking: RankedShow[]): number[] {
+    if (this.state !== 'ended' || this.owner !== 'poll') return [];
+    const top = ranking[0]?.count ?? 0;
+    if (!top) return [];
+    const level = ranking.filter((r) => r.count === top).map((r) => r.id);
+    return level.length > 1 ? level : [];
+  }
+
+  /**
+   * Settle a tie for first: a coin flip (two level), the cage draw (any
+   * number), or the host's pick. The winner is drawn here, fairly; the
+   * viewer page only plays it out.
+   */
+  breakTie(how: { method: 'coin' | 'draw' } | { method: 'manual'; winner: number }) {
+    const s = this.snapshot();
+    if (s.tie.length < 2) throw new Error('There’s no tie for first');
+    if (how.method === 'coin' && s.tie.length !== 2) throw new Error('A coin settles two – use the draw');
+    let winner: number;
+    if (how.method === 'manual') {
+      if (!s.tie.includes(how.winner)) throw new Error('Pick one of the tied shows');
+      winner = how.winner;
+    } else winner = s.tie[randomInt(s.tie.length)];
+    const votes = s.ranking[0]?.count ?? 0;
+    // a hand pick has nothing to play out – straight to the results
+    this.tiebreak = { candidates: s.tie, votes, method: how.method, winner, at: Date.now(), reveal: how.method === 'manual' };
+    this.version++;
+    this.schedule();
+  }
+
+  /** The coin / cage has played: on to the results. */
+  revealTiebreak() {
+    if (!this.tiebreak || this.tiebreak.reveal) return;
+    this.tiebreak = { ...this.tiebreak, reveal: true };
+    this.version++;
+    this.schedule();
+  }
+
+  /** Undo the tiebreak (back to "tie for first"). */
+  clearTiebreak() {
+    if (!this.tiebreak) return;
+    this.tiebreak = null;
+    this.version++;
+    this.schedule();
   }
 
   private breakdown(voters: Set<string>) {
@@ -614,6 +692,22 @@ export class PollEngine extends EventEmitter<{ update: [PollSnapshot] }> {
         name: enabled.filter((o) => o.platform === c.platform).length > 1 ? channelName(c) : null,
       })),
       tournament: null,
+      // versus: who just voted, for the pops over each side (the last few seconds)
+      recent:
+        s.mode === 'shortlist' && s.state === 'running'
+          ? this.recent.filter((r) => Date.now() - r.at < 6000).slice(-12).map(({ id, platform, name, showId }) => ({ id, platform, name, showId }))
+          : [],
+      tie: s.tie.flatMap((id) => {
+        const r = s.ranking.find((x) => x.id === id);
+        return r ? [publicEntry(r, r.count)] : [];
+      }),
+      tiebreak: s.tiebreak && {
+        ...s.tiebreak,
+        candidates: s.tiebreak.candidates.flatMap((id) => {
+          const r = s.ranking.find((x) => x.id === id);
+          return r ? [publicEntry(r, r.count)] : [];
+        }),
+      },
       liveRows: settings.liveRows ?? 15,
       liveColumns: settings.liveColumns ?? 2,
       freeSpace: settings.layouts?.[settings.layoutPreset],

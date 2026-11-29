@@ -1,5 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { PlatformIcon } from '~/components/channels/platforms';
+import { PLATFORM_COLOR } from '~/lib/tournament';
 import { cn } from '~/lib/utils';
 import AnimatedNumber from './animated-number';
 import Confetti, { type ConfettiHandle } from './confetti';
@@ -29,6 +31,57 @@ function useBump(count: number) {
   return bump;
 }
 
+type Pop = { id: number; platform: ChatPlatform; name: string };
+
+/**
+ * Who just voted for this side: a capsule per vote (platform + chat name)
+ * rising off the cover – at most a few at once, so a flood stays readable.
+ */
+function VotePops({ recent, color }: { recent: Pop[]; color: string }) {
+  // what was already there when the screen opened isn't news
+  const seen = useRef<Set<number> | null>(null);
+  const [shown, setShown] = useState<(Pop & { at: number })[]>([]);
+  useEffect(() => {
+    if (!seen.current) {
+      seen.current = new Set(recent.map((r) => r.id));
+      return;
+    }
+    const fresh = recent.filter((r) => !seen.current!.has(r.id));
+    if (!fresh.length) return;
+    fresh.forEach((r) => seen.current!.add(r.id));
+    const now = Date.now();
+    setShown((s) => [...s, ...fresh.map((r) => ({ ...r, at: now }))].slice(-4));
+  }, [recent]);
+  useEffect(() => {
+    if (!shown.length) return;
+    const t = setTimeout(() => setShown((s) => s.filter((x) => Date.now() - x.at < 1800)), 300);
+    return () => clearTimeout(t);
+  }, [shown]);
+  return (
+    <div className="pointer-events-none absolute -top-[1vw] left-1/2 flex w-[18vw] -translate-x-1/2 -translate-y-full flex-col-reverse items-center gap-[0.35vw]">
+      <AnimatePresence initial={false}>
+        {shown.map((p) => (
+          <motion.span
+            key={p.id}
+            layout
+            initial={{ opacity: 0, y: 14, scale: 0.7 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -18, transition: { duration: 0.35 } }}
+            transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+            className="flex max-w-full items-center gap-[0.4vw] rounded-full bg-white py-[0.2vw] pr-[0.8vw] pl-[0.3vw] text-[0.95vw] font-bold shadow-lg"
+            style={{ color }}
+          >
+            <span className="grid h-[1.4vw] w-[1.4vw] shrink-0 place-items-center rounded-full" style={{ background: PLATFORM_COLOR[p.platform] }}>
+              <PlatformIcon platform={p.platform} className="h-[0.85vw] w-[0.85vw] text-white" />
+            </span>
+            <span className="truncate">{p.name || 'a viewer'}</span>
+          </motion.span>
+        ))}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 function Side({
   entry,
   side,
@@ -37,9 +90,12 @@ function Side({
   state,
   channels,
   layoutPrefix,
+  recent,
 }: {
   entry: PublicEntry;
   side: 0 | 1;
+  /** the latest votes for this side (live) – none when replaying a result */
+  recent?: Pop[];
   share: number; // 0..100 of the screen this side owns
   total: number;
   state: 'live' | 'winner' | 'loser' | 'tie';
@@ -84,8 +140,9 @@ function Side({
           >
             {entry.option ?? side + 1}
           </div>
+          {recent && <VotePops recent={recent} color={color} />}
           <AnimatePresence>
-            {bump && (
+            {!recent && bump && (
               <motion.span
                 key={bump.k}
                 initial={{ opacity: 0, y: 10, scale: 0.6 }}
@@ -135,19 +192,24 @@ export default function Versus({
   snap,
   final = false,
   layoutPrefix,
+  tieWinner,
 }: {
-  snap: Pick<PublicSnapshot, 'ranking' | 'endedAt' | 'channels'>;
+  snap: Pick<PublicSnapshot, 'ranking' | 'endedAt' | 'channels'> & Partial<Pick<PublicSnapshot, 'recent'>>;
   final?: boolean;
   /** shared-element id prefix for the covers (tournament screens morph into this) */
   layoutPrefix?: string;
+  /** a level finish settled by a coin flip / draw / the host: who takes it */
+  tieWinner?: number | null;
 }) {
   // fixed sides by option number – the board shouldn't flip when the lead changes
   const [a, b] = [...snap.ranking].sort((x, y) => (x.option ?? 0) - (y.option ?? 0));
   const total = (a?.count ?? 0) + (b?.count ?? 0);
   const rawShare = total ? (a.count / total) * 100 : 50;
   const share = Math.min(CLAMP[1], Math.max(CLAMP[0], rawShare));
-  const tie = a && b && a.count === b.count;
-  const winner = !final || tie ? null : a.count > b.count ? 0 : 1;
+  const level = a && b && a.count === b.count;
+  const settled = level && tieWinner != null ? (tieWinner === a.id ? 0 : tieWinner === b.id ? 1 : null) : null;
+  const tie = level && settled === null;
+  const winner = !final ? null : settled !== null ? settled : tie ? null : a.count > b.count ? 0 : 1;
 
   // finale: a beat of suspense, then the winner pushes the loser off screen
   const [revealed, setRevealed] = useState(false);
@@ -179,10 +241,28 @@ export default function Versus({
         animate={{ width: `${leftWidth}%` }}
         transition={{ type: 'spring', stiffness: final && revealed ? 60 : 90, damping: final && revealed ? 14 : 20 }}
       >
-        <Side entry={a} side={0} share={leftWidth} total={total} state={stateOf(0)} channels={snap.channels} layoutPrefix={layoutPrefix} />
+        <Side
+          entry={a}
+          side={0}
+          share={leftWidth}
+          total={total}
+          state={stateOf(0)}
+          channels={snap.channels}
+          layoutPrefix={layoutPrefix}
+          recent={snap.recent?.filter((r) => r.showId === a.id)}
+        />
       </motion.div>
       <div className="relative h-full min-w-0 flex-1">
-        <Side entry={b} side={1} share={100 - leftWidth} total={total} state={stateOf(1)} channels={snap.channels} layoutPrefix={layoutPrefix} />
+        <Side
+          entry={b}
+          side={1}
+          share={100 - leftWidth}
+          total={total}
+          state={stateOf(1)}
+          channels={snap.channels}
+          layoutPrefix={layoutPrefix}
+          recent={snap.recent?.filter((r) => r.showId === b.id)}
+        />
       </div>
 
       {/* the front line + VS medallion riding it */}

@@ -144,10 +144,11 @@ export function rumbleSession(
       if (event.type === 'init') ctx.live(target.title ?? `v${target.id36}`);
       if (event.type !== 'init' && event.type !== 'messages') continue;
       const from = since();
+      const names = new Map((event.data.users ?? []).map((u) => [u.id, u.username]));
       for (const m of event.data.messages ?? []) {
         if (!seen.add(m.id)) continue;
         if (Date.parse(m.time) < from) continue;
-        if (m.text?.trim()) deliver({ platform: 'rumble', userId: m.user_id, text: m.text });
+        if (m.text?.trim()) deliver({ platform: 'rumble', userId: m.user_id, name: names.get(m.user_id), text: m.text });
       }
     }
     // server closed the stream: reconnect; a 204 then means it's over

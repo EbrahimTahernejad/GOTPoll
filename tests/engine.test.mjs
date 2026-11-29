@@ -240,3 +240,49 @@ test('English titles first: AniList titles swap with their romaji, others stay a
   assert.equal(publicEntry(added, 1).title, 'Kaiju 8', 'added to the anime catalog');
   setTitlePreference(() => false);
 });
+
+test('votes locked: "1" then "2" stays a 1; unlocked, the latest vote counts', async () => {
+  for (const [lockVotes, expected] of [
+    [true, { 1: 1, 2: 1 }],
+    [false, { 1: 0, 2: 2 }],
+  ]) {
+    const { engine } = setup();
+    await engine.start({ mode: 'shortlist', filters: ALL, shortlist: [1, 2] }, { onePerViewer: true, lockVotes });
+    say(engine, 'a', '1');
+    say(engine, 'a', '2');
+    say(engine, 'b', '2');
+    assert.deepEqual(counts(engine), expected, `lockVotes ${lockVotes}`);
+    // the latest counted votes, for the versus pops
+    assert.ok(engine.publicSnapshot().recent.length >= 2);
+    engine.stop();
+  }
+});
+
+test('tie for first: noted when the poll ends, settled fairly, winner first; gone if the count changes', async () => {
+  const { engine } = setup();
+  await engine.start({ mode: 'open', filters: ALL, shortlist: [] });
+  say(engine, 'a', 'frieren');
+  say(engine, 'b', 'jjk');
+  say(engine, 'c', 'chainsaw man');
+  assert.deepEqual(engine.snapshot().tie, [], 'only once the poll ends');
+  engine.stop();
+  const s = engine.snapshot();
+  assert.equal(s.tie.length, 3);
+  assert.throws(() => engine.breakTie({ method: 'coin' }), /two/);
+  assert.throws(() => engine.breakTie({ method: 'manual', winner: 5 }), /tied/);
+  engine.breakTie({ method: 'draw' });
+  const tb = engine.snapshot().tiebreak;
+  assert.ok(s.tie.includes(tb.winner));
+  assert.equal(engine.snapshot().ranking[0].id, tb.winner, 'the winner leads');
+  assert.equal(tb.reveal, false);
+  engine.revealTiebreak();
+  assert.equal(engine.snapshot().tiebreak.reveal, true);
+  assert.equal(engine.publicSnapshot().tiebreak.candidates.length, 3);
+  // a hand pick goes straight to the results
+  engine.clearTiebreak();
+  engine.breakTie({ method: 'manual', winner: 3 });
+  assert.deepEqual([engine.snapshot().ranking[0].id, engine.snapshot().tiebreak.reveal], [3, true]);
+  // teaching a phrase after the end recounts – no tie any more, no tiebreak
+  engine.assign('chainsaw man', 2);
+  assert.deepEqual([engine.snapshot().tie, engine.snapshot().tiebreak], [[], null]);
+});

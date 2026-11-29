@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeftRight, Ban, Coins, Crown, Eraser, Medal, MoreHorizontal, Play, Replace, RotateCcw, Shuffle, Tv, UserX, Wand2 } from 'lucide-react';
+import { ArrowLeftRight, Ban, Coins, Crown, Eraser, Lock, Medal, MoreHorizontal, Play, Repeat, Replace, RotateCcw, Shuffle, Tv, UserX, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '~/components/ui/button';
 import {
@@ -74,6 +74,15 @@ export default function BracketEditor({
           title="The semi-final losers play for third – before or after the final"
         >
           <Medal className="h-3.5 w-3.5" /> {t.config.thirdPlace ? 'Drop 3rd place' : 'Add 3rd place'}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => act({ type: 'vote-switching', on: t.config.voteSwitching === false })}
+          title={t.config.voteSwitching === false ? 'Now: a viewer’s first vote stands. Click to let them change it' : 'Now: viewers can change their vote. Click to make the first vote final'}
+        >
+          {t.config.voteSwitching === false ? <Lock className="h-3.5 w-3.5" /> : <Repeat className="h-3.5 w-3.5" />}
+          {t.config.voteSwitching === false ? 'First vote final' : 'Votes can change'}
         </Button>
         <Button size="sm" variant="ghost" disabled={liveBusy} onClick={() => act({ type: 'reseed' })} title="Order by open-round votes, returning shows on top">
           <Wand2 className="h-3.5 w-3.5" /> Reseed

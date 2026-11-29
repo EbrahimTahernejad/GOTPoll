@@ -161,9 +161,29 @@ declare global {
     catalogPending: boolean;
     /** who started the current run – a tournament round, or a plain poll */
     owner: PollOwner;
+    /** ended poll: the shows level at the top (2+), or empty */
+    tie: number[];
+    tiebreak: PollTiebreak | null;
   };
 
   type PollOwner = 'poll' | 'tournament';
+
+  /** A tie for first in an ended poll, settled: a coin flip (two level), the cage draw, or the host's pick. */
+  type PollTiebreakAction =
+    | { type: 'break'; method: 'coin' | 'draw' }
+    | { type: 'break'; method: 'manual'; winner: number }
+    | { type: 'reveal' }
+    | { type: 'undo' };
+
+  type PollTiebreak = {
+    candidates: number[];
+    votes: number;
+    method: 'coin' | 'draw' | 'manual';
+    winner: number;
+    at: number;
+    /** the viewer page moved on to the results (the coin / cage has played) */
+    reveal: boolean;
+  };
 
   /**
    * Room on the right of the viewer page for the streamer's own overlay
@@ -231,6 +251,11 @@ declare global {
     channels: PublicChannel[];
     /** an open tournament takes over the viewer page */
     tournament: PublicTournament | null;
+    /** ended poll with a tie for first: the shows level at the top (the page waits for the tiebreak) */
+    tie?: PublicEntry[];
+    tiebreak?: (Omit<PollTiebreak, 'candidates'> & { candidates: PublicEntry[] }) | null;
+    /** versus: the latest votes (chat name and platform) for the pops over each side */
+    recent?: { id: number; platform: ChatPlatform; name: string; showId: number }[];
     /** how many shows the board shows, in how many columns (the streamer moves both live) */
     liveRows: number;
     liveColumns: number;
@@ -258,6 +283,10 @@ declare global {
     filters: PollFilters;
     /** play the semi-final losers for third (before or after the final) */
     thirdPlace: boolean;
+    /** open round: chat backs as many shows as it likes (multi), or one each (single) */
+    openVoting: 'multi' | 'single';
+    /** one-vote rounds (1v1s, a single-vote open round): a viewer may change their vote – off: the first one stands */
+    voteSwitching: boolean;
   };
 
   type TournamentPhase = 'open' | 'open-results' | 'bracket' | 'done';
@@ -384,6 +413,8 @@ declare global {
     | { type: 'undo' }
     | { type: 'close' }
     | { type: 'third-place'; on: boolean }
+    /** voting rules of a running tournament – from the next round on */
+    | { type: 'vote-switching'; on: boolean }
     | { type: 'cut-draw' }
     | { type: 'cut-pick'; ids: number[] }
     | { type: 'coin-flip'; key: string }
@@ -640,6 +671,8 @@ declare global {
         assign: (phrase: string, showId: number) => Promise<void>;
         /** this phrase is not a vote – drops it from the poll and unmatched list */
         dismiss: (phrase: string) => Promise<void>;
+        /** a tie for first in an ended poll: settle it, move the viewer page on, or undo */
+        tiebreak: (action: PollTiebreakAction) => Promise<void>;
         phrasesFor: (showId: number) => Promise<PollPhrase[]>;
         onUpdate: (cb: (s: PollSnapshot) => void) => () => void;
       };

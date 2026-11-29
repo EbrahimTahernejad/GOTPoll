@@ -18,6 +18,8 @@ const EMPTY: PollSnapshot = {
   sources: [],
   catalogPending: false,
   owner: 'poll',
+  tie: [],
+  tiebreak: null,
 };
 
 /** Live poll state in the Electron app – pushed from the main process. */

@@ -140,6 +140,25 @@ if (isDev) {
     }
   });
 
+  // Dev only: settle a poll's tie for first without clicking.
+  //   /api/dev/tiebreak?a={"type":"break","method":"coin"}
+  app.get('/api/dev/tiebreak', (req: Request, res: Response) => {
+    if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '')) {
+      res.status(403).end();
+      return;
+    }
+    try {
+      const a = JSON.parse(String(req.query.a ?? '{}')) as PollTiebreakAction;
+      if (a.type === 'break') poll.breakTie(a.method === 'manual' ? { method: 'manual', winner: Number(a.winner) } : { method: a.method === 'coin' ? 'coin' : 'draw' });
+      else if (a.type === 'reveal') poll.revealTiebreak();
+      else if (a.type === 'undo') poll.clearTiebreak();
+      const s = poll.snapshot();
+      res.json({ tie: s.tie, tiebreak: s.tiebreak });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
   // Dev only: play exact chat lines, spread over `over` ms (demos with set results).
   //   POST /api/dev/say {"over": 20000, "m": [["twitch", "user1", "frieren"], …]}
   app.post('/api/dev/say', express.json({ limit: '2mb' }), (req: Request, res: Response) => {
@@ -147,10 +166,11 @@ if (isDev) {
       res.status(403).end();
       return;
     }
-    const lines = (Array.isArray(req.body?.m) ? req.body.m : []) as [ChatPlatform, string, string][];
+    // [platform, userId, text, display name?]
+    const lines = (Array.isArray(req.body?.m) ? req.body.m : []) as [ChatPlatform, string, string, string?][];
     const over = Math.max(0, Number(req.body?.over) || 0);
-    lines.forEach(([platform, userId, text], i) => {
-      setTimeout(() => poll.ingest({ platform, userId, text }), lines.length > 1 ? (over * i) / (lines.length - 1) : 0);
+    lines.forEach(([platform, userId, text, name], i) => {
+      setTimeout(() => poll.ingest({ platform, userId, text, name }), lines.length > 1 ? (over * i) / (lines.length - 1) : 0);
     });
     res.json({ queued: lines.length });
   });
